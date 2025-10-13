@@ -19,7 +19,7 @@ export class Phx implements INodeType {
 		name: 'phx',
 		group: ['transform'],
 		icon: 'file:phx.svg',
-		version: 18,
+		version: 19,
 		description: 'Interact with PHX ERP system to manage products, addresses, and documents',
 		defaults: {
 			name: 'PHX',
@@ -101,7 +101,7 @@ export class Phx implements INodeType {
 	
 			// Query Builder (only visible for the getAll functions)
 			{
-				displayName: 'Search Filters',
+				displayName: 'Field Filter',
 				name: 'queryBuilder',
 				type: 'fixedCollection',
 				typeOptions: { multipleValues: true },
@@ -164,7 +164,7 @@ export class Phx implements INodeType {
 			},
 
 			{
-				displayName: 'Field Filters',
+				displayName: 'Search Filters',
 				name: 'inputFilters',
 				type: 'fixedCollection',
 				typeOptions: { multipleValues: true },

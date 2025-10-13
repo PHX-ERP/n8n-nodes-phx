@@ -5,8 +5,6 @@ function isPrimitive(typeStr: string): boolean {
 	return ["string", "number", "boolean", "float", "date", "int"].includes(typeStr.toLowerCase());
 }
 
-import https from 'https';
-
 export async function fetchPHX(
 	this: IExecuteFunctions | ILoadOptionsFunctions,
 	query: string,
@@ -20,30 +18,30 @@ export async function fetchPHX(
 	const apiKey = credentials.apiKey as string;
 	const requestBody = variables ? { query, variables } : { query };
 
-	let response: Response;
 	try {
-		response = await fetch(webUrl, {
+		const response = await this.helpers.httpRequest.call(this, {
 			method: 'POST',
+			url: webUrl,
 			headers: {
 				'Content-Type': 'application/json',
 				Authorization: `Bearer ${apiKey}`,
 			},
-			body: JSON.stringify(requestBody),
-			// Disable TLS verification
-			agent: new https.Agent({ rejectUnauthorized: false }),
-		} as any);
+			body: JSON.stringify(requestBody)
+		});
+
+		// Check if there is an error in the response
+		if (response.errors && response.errors.length > 0) {
+			const error = response.errors[0]?.message;
+			throw new Error(`PHX server returned an error: ${error}. Please check your request parameters and try again.`);
+		}
+
+		return response;
 	} catch (error: any) {
+		if (error.message && error.message.includes('PHX server returned an error')) {
+			throw error;
+		}
 		throw new Error(`Unable to connect to PHX server. Please verify the 'Web URL' in your credentials is correct and the server is accessible.`);
 	}
-
-	if (!response.ok) {
-		// Check if there is a error obj
-		const json: any = await response.json();
-		const error = json?.errors?.[0]?.message;
-		throw new Error(`PHX server returned an error: ${error}. Please check your request parameters and try again.`);
-	}
-
-	return await response.json();
 }
 
 export async function fetchSearchInputFields(

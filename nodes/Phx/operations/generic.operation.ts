@@ -14,10 +14,13 @@ export async function genericGetOperation(
 
 	const columnsOfType: INodePropertyOptions[] = await getAllColumnsOfType.call(this);
 	
+	const hasTake: boolean = safeInputFilters.find(f => f.field === 'Take') ? true : false;
+	if (!hasTake)
+		safeInputFilters.push({ field: 'Take', value: '100' });
+
 	const query = `
 	query {
 		${queryFnName}(input: {
-			take: 1000000,
 			${safeInputFilters.map(f => `${f.field}: ${f.value}`).join(", ")},
 			searchFilter: {
 				rules: [
@@ -52,9 +55,8 @@ export async function genericSimplifyOperation(
 	// Get the first 10 most relevant fields from the response
 	const allFields = new Set<string>();
 	response.forEach((item: any) => {
-		if (item && typeof item === 'object') {
+		if (item && typeof item === 'object')
 			Object.keys(item).forEach(key => allFields.add(key));
-		}
 	});
 	
 	// Prioritize common important fields
@@ -86,6 +88,14 @@ export async function genericUpsertOperation(
 
 	for (const m of safeModifiers)
 		inputObj[m.modifier] = m.value;
+
+	// Add the identifier if its missing and the item has it
+	if (!inputObj['identifier'] && item?.json?.identifier)
+		inputObj['identifier'] = item.json.identifier.toString();
+
+	// Add the id if its missing and the item has it
+	if (!inputObj['id'] && item?.json?.id)
+		inputObj['id'] = item.json.id.toString();
 
 	if (safeModifiers.length === 0 && item?.json)
 		Object.assign(inputObj, item.json);
@@ -136,8 +146,6 @@ export async function genericDeleteOperation(
 
 	if (response?.errors?.length)
 		throw new Error(response.errors[0].message);
-
-	console.log(response?.data);
 
 	return response?.data;
 }
